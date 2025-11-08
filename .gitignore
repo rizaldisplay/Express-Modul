@@ -1,0 +1,52 @@
+# --- Node.js ---
+# Mengabaikan folder dependensi utama
+/node_modules
+
+# --- TypeScript ---
+# Mengabaikan folder output hasil kompilasi (dari tsconfig.json)
+/dist
+
+# --- Berkas Log ---
+# Mengabaikan semua jenis berkas log
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Berkas Lingkungan (SANGAT PENTING) ---
+# JANGAN PERNAH meng-commit berkas .env yang berisi rahasEia (kunci API, password DB)
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+
+# Penting: *Izinkan* berkas contoh (template) agar rekan tim tahu apa yang harus diisi
+# Pastikan tidak ada rahasia di dalam berkas .env.example
+!.env.example
+
+# --- Prisma ---
+# Jika Anda menggunakan SQLite untuk testing atau development
+# (Meskipun kita pakai Postgres, ini adalah praktik yang baik)
+*.db
+*.sqlite
+*.sqlite3
+/prisma/dev.db
+/prisma/database.db
+
+# --- Sistem Operasi & IDE ---
+# macOS
+.DS_Store
+.AppleDouble
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# VSCode
+.vscode/
+
+# WebStorm/IntelliJ
+.idea/
