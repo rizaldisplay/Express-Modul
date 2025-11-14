@@ -7,10 +7,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Enum untuk role pengguna, lebih aman daripada string biasa
+enum UserRole {
+  ADMIN
+  CASHIER
+}
+
+// -- Outlet/Cabang
+model Outlet {
+  id      String  @id @default(uuid())
+  name    String
+  address String?
+
+  // Relasi: Satu outlet punya banyak User, Produk, Stok, dan Order
+  users    User[]
+  products Product[]
+  stocks   Stock[]
+  orders   Order[]
+}
+
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
   passwordHash String
+  role      UserRole
+
+  outletId String @map("outlet_id")
+  outlet   Outlet @relation(fields: [outletId], references: [id])
+  orders   Order[]
 
   isVerified     Boolean  @default(false)
   verificationToken String?  
@@ -20,4 +44,80 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([outletId]) // SAYA TAMBAHKAN: Index untuk performa query
+}
+
+// -- Produk, bisa spesifik per outlet atau global
+model Product {
+  id    String  @id @default(uuid())
+  name  String
+  price Decimal @db.Decimal(12, 2) // Tipe data 'numeric' di Postgres
+  sku   String?
+
+  outletId String? @map("outlet_id") // Nullable, untuk produk global
+  outlet   Outlet? @relation(fields: [outletId], references: [id])
+
+  // Relasi: Satu produk ada di banyak Stok dan OrderItem
+  stocks     Stock[]
+  orderItems OrderItem[]
+
+  @@index([outletId])
+}
+
+// -- Stok, terpisah dari produk
+model Stock {
+  id       String @id @default(uuid())
+  quantity Int
+
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id])
+
+  outletId String @map("outlet_id")
+  outlet   Outlet @relation(fields: [outletId], references: [id])
+
+  // Batasan unik yang Anda tentukan
+  @@unique([productId, outletId])
+  @@index([productId])
+  @@index([outletId])
+}
+
+// -- Pesanan
+model Order {
+  id            String    @id @default(uuid())
+  localId       String?   @unique @map("local_id") // ID unik dari IndexedDB
+  totalAmount   Decimal   @db.Decimal(12, 2) @map("total_amount")
+  taxAmount     Decimal   @default(0) @db.Decimal(12, 2) @map("tax_amount")
+  serviceCharge Decimal   @default(0) @db.Decimal(12, 2) @map("service_charge")
+  paymentMethod String?   @map("payment_method")
+  isSynced      Boolean   @default(true) @map("is_synced")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  outletId String @map("outlet_id")
+  outlet   Outlet @relation(fields: [outletId], references: [id])
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id])
+
+  // Relasi: Satu order punya banyak item
+  items OrderItem[]
+
+  @@index([outletId])
+  @@index([userId])
+}
+
+// -- Detail item di dalam pesanan
+model OrderItem {
+  id              String  @id @default(uuid())
+  quantity        Int
+  priceAtPurchase Decimal @db.Decimal(12, 2) @map("price_at_purchase") // Harga saat dibeli
+
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
 }
